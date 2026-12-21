@@ -1,0 +1,116 @@
+name: tests
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.4', '8.5', '8.6']
+
+    name: PHP ${{ matrix.php }}
+    steps:
+      # Keep the release check inside the three Ubuntu jobs.
+      - name: Check the development branch result
+        id: lookup
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEVELOPMENT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          if [[ -z "$DEVELOPMENT_BRANCH" || "$DEVELOPMENT_BRANCH" == main ]]; then
+            echo "No separate development branch. Running the matrix."
+            exit 0
+          fi
+
+          # Only the latest push run for this exact commit can satisfy main.
+          if url=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/tests.yml/runs" \
+            -f branch="$DEVELOPMENT_BRANCH" -f head_sha="$GITHUB_SHA" -f event=push -f per_page=1 \
+            --jq '.workflow_runs[0] | select(.status == "completed" and .conclusion == "success") | .html_url // empty'); then
+            if [[ -n "$url" ]]; then
+              echo "reuse=true" >> "$GITHUB_OUTPUT"
+              echo "Reusing [successful tests]($url) for \`$GITHUB_SHA\`." >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "No successful development run for $GITHUB_SHA. Running the matrix."
+            fi
+          else
+            echo "::warning::Could not verify the development run. Running the matrix."
+          fi
+
+      - uses: actions/checkout@v5
+        if: steps.lookup.outputs.reuse != 'true'
+
+      - uses: shivammathur/setup-php@v2
+        if: steps.lookup.outputs.reuse != 'true'
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: dom, curl, libxml, mbstring, zip
+          tools: composer
+          coverage: none
+        env:
+          update: true
+
+      - name: Check PHP and install shader tools
+        if: steps.lookup.outputs.reuse != 'true'
+        env:
+          PHP_SERIES: ${{ matrix.php }}
+        run: |
+          php -r 'if (PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION !== getenv("PHP_SERIES") || PHP_ZTS) {
+            fwrite(STDERR, "Expected PHP ".getenv("PHP_SERIES")." NTS, got ".PHP_VERSION.(PHP_ZTS ? " ZTS" : " NTS").PHP_EOL);
+            exit(1);
+          }'
+          curl -fsSL https://php-io-extensions.github.io/apt/key.gpg -o "$RUNNER_TEMP/php-io.gpg"
+          fingerprint=$(gpg --show-keys --with-colons "$RUNNER_TEMP/php-io.gpg" | awk -F: '$1 == "fpr" { print $10; exit }')
+          test "$fingerprint" = 17C7A0B9D4E9D9CABAF7A14E1E409BEEF421158C
+          sudo install -m 644 "$RUNNER_TEMP/php-io.gpg" /etc/apt/keyrings/php-io-extensions.gpg
+          echo "deb [signed-by=/etc/apt/keyrings/php-io-extensions.gpg] https://php-io-extensions.github.io/apt noble main" | sudo tee /etc/apt/sources.list.d/php-io-extensions.list
+          sudo apt-get update
+          sudo apt-get install -y libspirv-cross-c-shared0 spirv-cross glslang-tools
+          command -v glslangValidator
+          command -v spirv-cross
+
+      - name: Load the published SPIRV-Cross module for the selected PHP
+        if: steps.lookup.outputs.reuse != 'true'
+        env:
+          PHP_SERIES: ${{ matrix.php }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/spirv-cross/ini"
+          cd "$RUNNER_TEMP/spirv-cross"
+          apt-get download "php$PHP_SERIES-spirv-cross"
+          dpkg-deb -x ./*.deb modules
+          module=$(find "$PWD/modules" -name spirv_cross.so)
+          test -s "$module"
+          echo "extension=$module" > ini/99-spirv-cross.ini
+          echo "PHP_INI_SCAN_DIR=${PHP_INI_SCAN_DIR:-}:$PWD/ini" >> "$GITHUB_ENV"
+
+      - name: Verify ext-spirv_cross before Composer
+        if: steps.lookup.outputs.reuse != 'true'
+        run: |
+          php -r '$version = phpversion("spirv_cross");
+            if (!$version || !str_starts_with($version, "0.12.") || !function_exists("spvc_context_create")) {
+              fwrite(STDERR, "Expected working ext-spirv_cross 0.12.x, got ".($version ?: "missing").PHP_EOL);
+              exit(1);
+            }
+            echo "ext-spirv_cross $version", PHP_EOL;'
+
+      - name: Install Composer dependencies
+        if: steps.lookup.outputs.reuse != 'true'
+        run: composer update --prefer-stable --no-interaction --no-progress
+
+      - name: Run the shader compiler suite
+        if: steps.lookup.outputs.reuse != 'true'
+        run: php -d memory_limit=128M vendor/bin/pest --ci

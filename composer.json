@@ -1,0 +1,69 @@
+{
+    "name": "jovian/topside-spirv-cross",
+    "description": "SPIRV-Cross shader compiler for Venusian Topside (A VenusianPHP Framework)",
+    "version": "0.12.0",
+    "type": "library",
+    "keywords": [
+        "framework",
+        "venusian",
+        "topside",
+        "shaders",
+        "spirv-cross",
+        "spirv",
+        "msl",
+        "glsl"
+    ],
+    "license": "MIT",
+    "homepage": "https://venusian.projectsaturnstudios.com/ecosystem/jovian/topside-spirv-cross/0.12.x",
+    "support": {
+        "issues": "https://github.com/jovian-packages/topside-spirv-cross/issues",
+        "source": "https://github.com/jovian-packages/topside-spirv-cross"
+    },
+    "authors": [
+        {
+            "name": "Angel Gonzalez",
+            "email": "angel@projectsaturnstudios.com"
+        }
+    ],
+    "require": {
+        "php": "~8.4.27||^8.5.12",
+        "ext-spirv_cross": "^0.12.0",
+        "venusian-surface/contracts": "^0.12.0",
+        "venusian-surface/painting": "^0.12.0",
+        "venusian-voyager/contracts": "^0.12.0",
+        "venusian-voyager/nuts-and-bolts": "^0.12.0"
+    },
+    "require-dev": {
+        "pestphp/pest": "^5",
+        "venusian/framework": "^0.12.0",
+        "venusian/topside": "^0.12.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Jovian\\Painting\\SpirvCross\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Jovian\\Painting\\SpirvCross\\Tests\\": "tests/"
+        }
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        }
+    },
+    "extra": {
+        "branch-alias": {
+            "dev-main": "0.12.x-dev"
+        },
+        "venusian": {
+            "providers": [
+                "Jovian\\Painting\\SpirvCross\\Providers\\SpirvCrossServiceProvider"
+            ]
+        }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}
