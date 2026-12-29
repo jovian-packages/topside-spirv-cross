@@ -58,8 +58,8 @@ The [driver configuration](config/spirv-cross.php) lives under `painting.shader-
 | Target | Output and resource layout |
 |---|---|
 | `msl` | Metal uses the module's binding numbers for buffers, textures and samplers. |
-| `glsl-410` | Desktop GLSL 4.10 with 420pack disabled. The painter binds resources by name. |
-| `glsl-es-300` | GLSL ES 3.00 with block and sampler names indexed by binding. |
+| `glsl-410` | Desktop GLSL 4.10 with 420pack disabled. The painter binds resources by name. Depth from 0 to 1 is mapped onto OpenGL's clip space. |
+| `glsl-es-300` | GLSL ES 3.00 with block and sampler names indexed by binding. Depth is mapped as for `glsl-410`. |
 | `msl-sdl` | Metal buffers, textures and samplers each start at index zero in original binding order. |
 | `glsl-sdl` | GLSL 450 with Vulkan semantics. Vertex blocks use set 1 and fragment blocks set 3. Sampled images use sets 0 and 2 respectively. A subsequent compiler can turn this GLSL into SPIR-V. |
 

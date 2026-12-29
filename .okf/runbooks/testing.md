@@ -38,8 +38,8 @@ The [suite](../../tests/Unit/SpirvCrossShaderCompilerTest.php) registers the fra
 | Target | Flags |
 |---|---|
 | `msl` | `--msl --msl-decoration-binding` |
-| `glsl-410` | `--version 410 --no-es --no-420pack-extension` |
-| `glsl-es-300` | `--version 300 --es` |
+| `glsl-410` | `--version 410 --no-es --no-420pack-extension --fixup-clipspace` |
+| `glsl-es-300` | `--version 300 --es --fixup-clipspace` |
 
 The SDL targets need separate binding assertions because the CLI cannot express the driver's packing rules. The suite also checks entry points, binding names, native refusals, configurable language names and cache reuse. If a CLI fails, inspect the reported command output before diagnosing the driver.
 

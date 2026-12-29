@@ -22,13 +22,15 @@ return [
         ],
 
         // GLSL 4.10 itself: no binding qualifier, which is GL_ARB_shading_language_420pack's and a
-        // 4.1 context need not have. A painter binds by the names the answer carries.
+        // 4.1 context need not have. A painter binds by the names the answer carries. A portable
+        // shader's depth runs from 0 to 1 and OpenGL's clip space from -1: the depth fix-up maps one onto the other.
         'glsl-410' => [
             'backend' => SPVC_BACKEND_GLSL,
             'options' => [
                 SPVC_COMPILER_OPTION_GLSL_VERSION => 410,
                 SPVC_COMPILER_OPTION_GLSL_ES => false,
                 SPVC_COMPILER_OPTION_GLSL_ENABLE_420PACK_EXTENSION => false,
+                SPVC_COMPILER_OPTION_FIXUP_DEPTH_CONVENTION => true,
             ],
         ],
 
@@ -37,6 +39,7 @@ return [
             'options' => [
                 SPVC_COMPILER_OPTION_GLSL_VERSION => 300,
                 SPVC_COMPILER_OPTION_GLSL_ES => true,
+                SPVC_COMPILER_OPTION_FIXUP_DEPTH_CONVENTION => true,
             ],
         ],
 

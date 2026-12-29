@@ -82,7 +82,7 @@ function moduleShader(string $module, ShaderStage $stage, string $language = 'sp
 }
 
 it('writes every role shader\'s module in each language as SPIRV-Cross\'s command line does', function () {
-    $flags = ['msl' => '--msl --msl-decoration-binding', 'glsl-410' => '--version 410 --no-es --no-420pack-extension', 'glsl-es-300' => '--version 300 --es'];
+    $flags = ['msl' => '--msl --msl-decoration-binding', 'glsl-410' => '--version 410 --no-es --no-420pack-extension --fixup-clipspace', 'glsl-es-300' => '--version 300 --es --fixup-clipspace'];
     $sources = ['role.vert' => ShaderStage::VERTEX];
 
     foreach (ShaderRole::cases() as $role) {
@@ -124,6 +124,18 @@ it('answers the entry a language starts the stage in, and each dialect\'s own ve
         ->and($es->entry)->toBe('main')
         ->and($es->code)->toStartWith("#version 300 es\n")
         ->and($es->code)->toContain('uniform highp sampler2D image;');
+});
+
+it('maps a portable shader\'s depth onto OpenGL\'s clip space, in the vertex stage alone, and leaves Metal\'s as it is', function () {
+    $vertex = moduleShader(moduleFile('role.vert'), ShaderStage::VERTEX);
+    $fragment = moduleShader(moduleFile('image.frag'), ShaderStage::FRAGMENT);
+    $fixed = 'gl_Position.z = 2.0 * gl_Position.z - gl_Position.w;';
+
+    expect(ShaderCompiling::source($vertex, 'glsl-410', ShaderStage::VERTEX)->code)->toContain($fixed)
+        ->and(ShaderCompiling::source($vertex, 'glsl-es-300', ShaderStage::VERTEX)->code)->toContain($fixed)
+        ->and(ShaderCompiling::source($fragment, 'glsl-410', ShaderStage::FRAGMENT)->code)->not->toContain('gl_Position')
+        ->and(ShaderCompiling::source($vertex, 'msl', ShaderStage::VERTEX)->code)->not->toContain('2.0 * ')
+        ->and(ShaderCompiling::source($vertex, 'glsl-sdl', ShaderStage::VERTEX)->code)->not->toContain($fixed);
 });
 
 it('names the block and the sampler at each binding for GLSL, which has no binding numbers, and not for Metal', function () {

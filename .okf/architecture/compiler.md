@@ -30,7 +30,7 @@ sources:
 
 # Targets
 * A target is `backend`, an `SPVC_BACKEND_*` constant, and `options`, a map of `SPVC_COMPILER_OPTION_*` constants to a bool (`spvc_compiler_options_set_bool`) or anything else as an unsigned int (`spvc_compiler_options_set_uint`). Options not named keep the library's defaults. A new dialect is a new target in config.[^config]
-* `msl` sets `SPVC_COMPILER_OPTION_MSL_ENABLE_DECORATION_BINDING`: a block, image or sampler at binding `b` is Metal's `buffer(b)`, `texture(b)` or `sampler(b)`, since topside hands each texture by binding. Without it SPIRV-Cross counts each kind from 0 in the order it meets them. MSL 1.2 for macOS. `glsl-410` sets version 410, not ES, and no 420pack extension. `glsl-es-300` sets version 300, ES.
+* `msl` sets `SPVC_COMPILER_OPTION_MSL_ENABLE_DECORATION_BINDING`: a block, image or sampler at binding `b` is Metal's `buffer(b)`, `texture(b)` or `sampler(b)`, since topside hands each texture by binding. Without it SPIRV-Cross counts each kind from 0 in the order it meets them. MSL 1.2 for macOS. `glsl-410` sets version 410, not ES, and no 420pack extension. `glsl-es-300` sets version 300, ES. Both OpenGL targets set `SPVC_COMPILER_OPTION_FIXUP_DEPTH_CONVENTION`, which ends a vertex stage with `gl_Position.z = 2.0 * gl_Position.z - gl_Position.w`: a portable shader writes depth from 0 to 1 and OpenGL clips from -1. Metal's and SDL's targets clip from 0 and are left alone.
 
 # Compiling
 * A source in another language, or a target config does not name, is refused before SPIRV-Cross is called. So is a source whose length is zero or not a multiple of four bytes; the word count passed to `spvc_context_parse_spirv` is the string's length in words.

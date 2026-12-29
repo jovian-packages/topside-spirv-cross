@@ -66,7 +66,7 @@ class SpirvCrossShaderCompiler implements ShaderCompiler, NamesItsBuild
     {
         spvc_get_version($major, $minor, $patch);
 
-        return "{$major}.{$minor}.{$patch} ".spvc_get_commit_revision_and_timestamp().' '.serialize($this->config);
+        return "{$major}.{$minor}.{$patch} ".spvc_get_commit_revision_and_timestamp().' '.serialize([$this->source(), $this->targets()]);
     }
 
     public function refusal(): ?string
@@ -290,10 +290,12 @@ class SpirvCrossShaderCompiler implements ShaderCompiler, NamesItsBuild
             'glsl-410' => ['backend' => SPVC_BACKEND_GLSL, 'options' => [
                 SPVC_COMPILER_OPTION_GLSL_VERSION => 410,
                 SPVC_COMPILER_OPTION_GLSL_ES => false,
+                SPVC_COMPILER_OPTION_FIXUP_DEPTH_CONVENTION => true,
             ]],
             'glsl-es-300' => ['backend' => SPVC_BACKEND_GLSL, 'options' => [
                 SPVC_COMPILER_OPTION_GLSL_VERSION => 300,
                 SPVC_COMPILER_OPTION_GLSL_ES => true,
+                SPVC_COMPILER_OPTION_FIXUP_DEPTH_CONVENTION => true,
             ]],
             'msl-sdl' => ['backend' => SPVC_BACKEND_MSL, 'options' => [], 'packed' => $packed],
             'glsl-sdl' => ['backend' => SPVC_BACKEND_GLSL, 'options' => [

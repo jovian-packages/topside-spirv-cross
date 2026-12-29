@@ -1,5 +1,10 @@
 # Log
 
+## 2026-12-28
+
+* **0.12.1** in composer.json. The published 0.12.0 is the version before this change.
+* **OpenGL's depth.** `glsl-410` and `glsl-es-300` set `SPVC_COMPILER_OPTION_FIXUP_DEPTH_CONVENTION`: a portable shader's depth, 0 to 1, is mapped onto OpenGL's clip space, -1 to 1, in the vertex stage. An application that published this config keeps its own targets and adds the option there. The build name the cache goes by now covers the targets in use, the built-in ones too, so nothing compiled without the option is read back. 8 passed on the Mac, PHP 8.4 ZTS. [compiler](architecture/compiler.md)
+
 ## 2026-12-21
 
 * **CI and diagnostics** now use the published extension and Topside packages, three Ubuntu PHP jobs and explicit failures for both command-line tools. Seven tests and 167 assertions passed per run on the fnk Pi with PHP 8.4–8.6 NTS and 8.6 ZTS, and on macOS with PHP 8.4 NTS and ZTS. See [testing](runbooks/testing.md).
